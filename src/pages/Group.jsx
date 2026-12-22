@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Invites from '../Invites.jsx';
+import { KINDS } from '../config.js';
 import LeaveDialog from '../LeaveDialog.jsx';
 import NameForm from '../NameForm.jsx';
 import SharingSwitch from '../SharingSwitch.jsx';
@@ -19,7 +20,7 @@ export default function Group() {
   const navigate = useNavigate();
   const { data, error, reload } = useLoad(useCallback(async () => {
     const [group, members] = await Promise.all([
-      run(supabase.from('groups').select('id, name').eq('id', groupId).maybeSingle()),
+      run(supabase.from('groups').select('*').eq('id', groupId).maybeSingle()),
       run(supabase.from('group_members').select('user_id, role, status, sharing, guardian_consent_at').eq('group_id', groupId).order('created_at')),
     ]);
     if (!group) return { group: null };
@@ -74,6 +75,8 @@ export default function Group() {
   const active = data.people.filter((p) => p.status === 'active');
   const waiting = data.people.filter((p) => p.status === 'pending');
   const me = active.find((p) => p.user_id === user.id);
+  const kind = data.group.kind ?? 'family';
+  const otherKind = kind === 'family' ? 'friends' : 'family';
   const isAdmin = me?.role === 'admin';
 
   async function remove(person) {
@@ -107,6 +110,7 @@ export default function Group() {
   return (
     <section className="page narrow">
       <h1>{data.group.name}</h1>
+      <p>{KINDS[kind]} group</p>
       {(actionError || error) && <p className="notice error" role="alert">{actionError || error}</p>}
 
       {mapError && <p className="notice error" role="alert">{mapError}</p>}
@@ -167,6 +171,14 @@ export default function Group() {
       </ul>
 
       {isAdmin && <Invites group={data.group} />}
+
+      {isAdmin && (
+        <>
+          <h2>Group type</h2>
+          <p>This is a {kind} group. The type changes the wording and where it is listed, not who can see what.</p>
+          <button className="button quiet" disabled={busy} onClick={() => act('set_group_kind', { p_kind: otherKind })}>Change to {otherKind} group</button>
+        </>
+      )}
 
       <h2>Leave group</h2>
       <button className="button quiet" disabled={busy} onClick={leave}>Leave {data.group.name}</button>

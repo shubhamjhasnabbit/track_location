@@ -12,7 +12,7 @@ export default function Join() {
   const state = { from: `/join/${encodeURIComponent(code)}` };
   return (
     <section className="page narrow">
-      <h1>You have been invited to a family group</h1>
+      <h1>You have been invited to a private group</h1>
       <p>Create an account to see who is in it. Joining does not share your location. You choose that later.</p>
       <div className="actions">
         <Link to="/signup" state={state} className="button">Create account</Link>

@@ -6,6 +6,7 @@ import { run, useLoad } from './useLoad.js';
 const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 export default function Invites({ group }) {
+  const kind = group.kind ?? 'family';
   const { data: invites, error, reload } = useLoad(useCallback(() => run(
     supabase.from('invites').select('id, code, expires_at').eq('group_id', group.id)
       .is('revoked_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
@@ -32,12 +33,12 @@ export default function Invites({ group }) {
 
   return (
     <>
-      <h2>Invite family</h2>
-      <p>Send a link to your family. You approve each person before they join.</p>
+      <h2>Invite {kind}</h2>
+      <p>Send a link to your {kind}. You approve each person before they join.</p>
       {(actionError || error) && <p className="notice error" role="alert">{actionError || error}</p>}
       {invites?.map((invite) => {
         const link = `${window.location.origin}/join/${invite.code}`;
-        const message = `Join our family group "${group.name}" on ${APP_NAME}: ${link}`;
+        const message = `Join our ${kind} group "${group.name}" on ${APP_NAME}: ${link}`;
         return (
           <div key={invite.id} className="invite">
             <p>Code <strong className="code">{invite.code}</strong><small>Works until {day.format(new Date(invite.expires_at))}</small></p>

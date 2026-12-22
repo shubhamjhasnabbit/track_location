@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import { KINDS } from '../config.js';
 import { explain, supabase } from '../supabase.js';
 import { run, useLoad } from '../useLoad.js';
 
@@ -9,7 +10,7 @@ export default function Groups() {
   const { data, error, reload } = useLoad(useCallback(async () => {
     const [mine, groups] = await Promise.all([
       run(supabase.from('group_members').select('group_id, role, status').eq('user_id', user.id)),
-      run(supabase.from('groups').select('id, name').order('name')),
+      run(supabase.from('groups').select('*').order('name')),
     ]);
     return {
       groups: groups.map((g) => ({ ...g, role: mine.find((m) => m.group_id === g.id)?.role })),
@@ -32,24 +33,36 @@ export default function Groups() {
       {data && (
         <>
           {data.groups.length === 0 && data.waiting.length === 0 && (
-            <p>You are not in a group yet. Create one for your family, or join with the code someone sent you.</p>
+            <p>You are not in a group yet. Create one for your family or friends, or join with the code someone sent you.</p>
           )}
-          <ul className="list">
-            {data.groups.map((g) => (
-              <li key={g.id}>
-                <Link to={`/groups/${g.id}`} className="row">
-                  <strong>{g.name}</strong>
-                  {g.role === 'admin' && <span className="tag">Admin</span>}
-                </Link>
-              </li>
-            ))}
-            {data.waiting.map((m) => (
-              <li key={m.group_id} className="row">
-                <span>You asked to join a group. An admin needs to approve you.</span>
-                <button className="link" onClick={() => cancel(m.group_id)}>Cancel request</button>
-              </li>
-            ))}
-          </ul>
+          {data.waiting.length > 0 && (
+            <ul className="list">
+              {data.waiting.map((m) => (
+                <li key={m.group_id} className="row">
+                  <span>You asked to join a group. An admin needs to approve you.</span>
+                  <button className="link" onClick={() => cancel(m.group_id)}>Cancel request</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {Object.entries(KINDS).map(([kind, title]) => {
+            const groups = data.groups.filter((g) => (g.kind ?? 'family') === kind);
+            return groups.length > 0 && (
+              <div key={kind}>
+                <h2>{title}</h2>
+                <ul className="list">
+                  {groups.map((g) => (
+                    <li key={g.id}>
+                      <Link to={`/groups/${g.id}`} className="row">
+                        <strong>{g.name}</strong>
+                        {g.role === 'admin' && <span className="tag">Admin</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
           <Link to="/groups/new" className="button">Create or join a group</Link>
         </>
       )}

@@ -1,12 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { Field, Form } from '../Form.jsx';
+import { KINDS } from '../config.js';
 import { supabase } from '../supabase.js';
 
 export default function NewGroup() {
   const navigate = useNavigate();
 
-  async function create({ name }) {
-    const result = await supabase.rpc('create_group', { p_name: name });
+  async function create({ name, kind }) {
+    const result = await supabase.rpc('create_group', { p_name: name, ...(kind !== 'family' && { p_kind: kind }) });
     if (!result.error) navigate(`/groups/${result.data}`, { replace: true });
     return result;
   }
@@ -22,7 +23,16 @@ export default function NewGroup() {
       <h2>Create a group</h2>
       <p>You become its admin, so you decide who joins.</p>
       <Form action="Create group" busyText="Creating…" onSubmit={create}>
-        <Field label="Group name" name="name" maxLength={60} pattern=".*\S.*" placeholder="Our family" />
+        <fieldset className="choice">
+          <legend>Who is it for?</legend>
+          {Object.entries(KINDS).map(([kind, title]) => (
+            <label key={kind} className="check">
+              <input type="radio" name="kind" value={kind} defaultChecked={kind === 'family'} />
+              <span>{title}<small>{kind === 'family' ? 'See that everyone is safe, day to day.' : 'Find each other on a trip or a day out.'}</small></span>
+            </label>
+          ))}
+        </fieldset>
+        <Field label="Group name" name="name" maxLength={60} pattern=".*\S.*" />
       </Form>
       <h2>Join a group</h2>
       <Form action="Continue" busyText="Opening…" onSubmit={join}>

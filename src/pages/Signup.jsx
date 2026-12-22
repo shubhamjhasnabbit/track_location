@@ -34,7 +34,7 @@ export default function Signup() {
     <section className="page narrow">
       <h1>Create your account</h1>
       <Form action="Create account" busyText="Creating account…" onSubmit={signUp}>
-        <Field label="Your name" name="name" autoComplete="name" maxLength={60} pattern=".*\S.*" hint="Your family sees this on the map." />
+        <Field label="Your name" name="name" autoComplete="name" maxLength={60} pattern=".*\S.*" hint="Everyone in your groups sees this name." />
         <Field label="Email" name="email" type="email" autoComplete="email" />
         <Field label="Password" name="password" type="password" autoComplete="new-password" minLength={8} hint="At least 8 characters." />
         <label className="check">

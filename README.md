@@ -1,6 +1,6 @@
 # FamCircle
 
-Family members join a private group and see each other's live location on a map.
+Family or friends join a private group and see each other's live location on a map.
 
     npm install
     npm run dev     # open the site on this computer

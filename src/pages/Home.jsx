@@ -5,7 +5,7 @@ import { HISTORY_DAYS } from '../config.js';
 const promises = [
   ['You choose', 'Nobody sees your location until you turn sharing on. You choose separately for each group.'],
   ['You always know', 'A banner stays on screen the whole time you are sharing, with a button to stop.'],
-  ['Only your family', 'Each group is private. An admin approves every person who joins.'],
+  ['Only your group', 'Each group is private. An admin approves every person who joins.'],
   ['It does not last', `Location history is deleted after ${HISTORY_DAYS} days.`],
 ];
 
@@ -15,8 +15,8 @@ export default function Home() {
     <>
       <section className="hero">
         <div>
-          <h1>Know your family is safe, without calling everyone.</h1>
-          <p>Make a private group, invite your family, and see each other on one live map.</p>
+          <h1>Know where your people are, without calling everyone.</h1>
+          <p>Make a private group for your family, or for friends on a trip, and see each other on one live map.</p>
           <div className="actions">
             {user ? (
               <Link to="/groups" className="button">Open my groups</Link>
@@ -28,7 +28,7 @@ export default function Home() {
             )}
           </div>
         </div>
-        <svg className="rings" viewBox="0 0 320 320" role="img" aria-label="Four family members around one circle">
+        <svg className="rings" viewBox="0 0 320 320" role="img" aria-label="Four people around one circle">
           <circle cx="160" cy="160" r="112" />
           <circle cx="160" cy="160" r="56" />
           <g className="pins">

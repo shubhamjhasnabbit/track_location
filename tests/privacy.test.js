@@ -42,7 +42,7 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     create publication supabase_realtime;`);
-  for (const file of ['001_schema', '003_withdraw_child_consent', '004_leave_group']) { // 002 needs pg_cron, which only Supabase has
+  for (const file of ['001_schema', '003_withdraw_child_consent', '004_leave_group', '005_group_kind']) { // 002 needs pg_cron, which only Supabase has
     await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
   }
 });
@@ -93,6 +93,19 @@ describe('families are separate', () => {
 
   test('internal functions are not callable', async () => {
     await expect(as(ASHA, 'select private.delete_old_locations()')).rejects.toThrow('permission denied');
+  });
+});
+
+describe('group types', () => {
+  test('family by default, friends if chosen, and only an admin can change it', async () => {
+    const trip = await call(RAVI, 'create_group', 'Trip', 'friends');
+    expect(await as(RAVI, 'select kind from public.groups where id = $1', [trip])).toEqual([{ kind: 'friends' }]);
+    expect(await as(ASHA, 'select kind from public.groups')).toEqual([{ kind: 'family' }]);
+    await call(ASHA, 'set_group_kind', home, 'friends');
+    expect(await as(ASHA, 'select kind from public.groups')).toEqual([{ kind: 'friends' }]);
+    await expect(call(RAVI, 'set_group_kind', home, 'family')).rejects.toThrow('Only a group admin');
+    await expect(call(ASHA, 'set_group_kind', home, 'work')).rejects.toThrow('check constraint');
+    await expect(as(null, `select public.create_group('X')`, [], 'anon')).rejects.toThrow('permission denied');
   });
 });
 
