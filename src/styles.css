@@ -65,6 +65,13 @@ a.row:hover strong { text-decoration: underline; }
 .invite small { display: block; }
 .code { font-size: 1.2rem; letter-spacing: .08em; }
 
+.tag.on { border-color: var(--pin); color: var(--ink); }
+.consent { padding: 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.consent h3 { margin: 0 0 .75rem; color: var(--ink); }
+.consent ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .5rem; }
+.banner { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 1.25rem; background: #f2a33a; color: #12262b; font-weight: 600; }
+.banner button { flex: none; font: inherit; min-height: 44px; padding: .4rem 1rem; border: 0; border-radius: 8px; background: #12262b; color: #fff; cursor: pointer; }
+
 @media (max-width: 640px) {
   .hero { grid-template-columns: 1fr; gap: 1.5rem; padding: 2.25rem 0; }
   .rings { max-width: 13rem; order: -1; }

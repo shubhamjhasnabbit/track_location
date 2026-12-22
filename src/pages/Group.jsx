@@ -2,17 +2,20 @@ import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Invites from '../Invites.jsx';
+import SharingSwitch from '../SharingSwitch.jsx';
+import { useSharing } from '../sharing.jsx';
 import { explain, supabase } from '../supabase.js';
 import { run, useLoad } from '../useLoad.js';
 
 export default function Group() {
   const { groupId } = useParams();
   const { user } = useAuth();
+  const sharing = useSharing();
   const navigate = useNavigate();
   const { data, error, reload } = useLoad(useCallback(async () => {
     const [group, members] = await Promise.all([
       run(supabase.from('groups').select('id, name').eq('id', groupId).maybeSingle()),
-      run(supabase.from('group_members').select('user_id, role, status').eq('group_id', groupId).order('created_at')),
+      run(supabase.from('group_members').select('user_id, role, status, sharing, guardian_consent_at').eq('group_id', groupId).order('created_at')),
     ]);
     if (!group) return { group: null };
     const profiles = await run(supabase.from('profiles').select('id, display_name, is_child').in('id', members.map((m) => m.user_id)));
@@ -46,18 +49,27 @@ export default function Group() {
 
   const active = data.people.filter((p) => p.status === 'active');
   const waiting = data.people.filter((p) => p.status === 'pending');
-  const isAdmin = active.some((p) => p.user_id === user.id && p.role === 'admin');
+  const me = active.find((p) => p.user_id === user.id);
+  const isAdmin = me?.role === 'admin';
 
   async function remove(person) {
     if (window.confirm(`Remove ${person.display_name} from ${data.group.name}? Their location history in this group is deleted.`)) {
       await act('remove_member', { p_user: person.user_id });
     }
   }
+  async function allowChild(child) {
+    if (window.confirm(`Do you agree, as a parent, that ${child.display_name} may share their location with everyone in ${data.group.name}? ${child.display_name} still turns sharing on, and can stop at any time.`)) {
+      await act('confirm_child_consent', { p_child: child.user_id });
+    }
+  }
   async function leave() {
     const question = active.length === 1
       ? `Leave ${data.group.name}? You are the last member, so the group is deleted.`
       : `Leave ${data.group.name}? Your location history in this group is deleted.`;
-    if (window.confirm(question) && await act('remove_member', { p_user: user.id })) navigate('/groups', { replace: true });
+    if (window.confirm(question) && await act('remove_member', { p_user: user.id })) {
+      sharing.reload();
+      navigate('/groups', { replace: true });
+    }
   }
 
   return (
@@ -83,6 +95,8 @@ export default function Group() {
         </>
       )}
 
+      {me && <SharingSwitch group={data.group} me={me} others={active.filter((p) => p !== me)} onChange={reload} />}
+
       <h2>People</h2>
       <ul className="list">
         {active.map((p) => (
@@ -90,6 +104,9 @@ export default function Group() {
             <Person person={p} you={p.user_id === user.id} />
             {isAdmin && p.user_id !== user.id && (
               <span className="actions tight">
+                {p.is_child && !p.guardian_consent_at && !me.is_child && (
+                  <button className="link" disabled={busy} onClick={() => allowChild(p)}>Allow sharing</button>
+                )}
                 <button className="link" disabled={busy} onClick={() => act('set_role', { p_user: p.user_id, p_role: p.role === 'admin' ? 'member' : 'admin' })}>
                   {p.role === 'admin' ? 'Remove as admin' : 'Make admin'}
                 </button>
@@ -114,6 +131,7 @@ function Person({ person, you }) {
       <strong>{person.display_name}</strong>{you && ' (you)'}
       {person.role === 'admin' && <span className="tag">Admin</span>}
       {person.is_child && <span className="tag">Child</span>}
+      {person.sharing && <span className="tag on">Sharing</span>}
     </span>
   );
 }

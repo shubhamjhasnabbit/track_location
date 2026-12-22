@@ -12,12 +12,14 @@ import NotReady from './pages/NotReady.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Settings from './pages/Settings.jsx';
 import Signup from './pages/Signup.jsx';
+import SharingBanner from './SharingBanner.jsx';
 import { supabase } from './supabase.js';
 
 export default function App() {
   const { user } = useAuth();
   return (
     <div className="shell">
+      <SharingBanner />
       <header className="bar">
         <Link to="/" className="brand">
           <img src="/icon.svg" alt="" width="32" height="32" />

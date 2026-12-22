@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { Field, Form } from '../Form.jsx';
+import { useSharing } from '../sharing.jsx';
 import { explain, supabase } from '../supabase.js';
 
 export default function Settings() {
   const { user } = useAuth();
+  const { groups, sending, stop } = useSharing();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -28,6 +30,8 @@ export default function Settings() {
   }
 
   async function logOut() {
+    // If this device was sharing, take the marker off the map. Log out even if that fails.
+    if (sending) await stop(groups.map((g) => g.id)).catch(() => {});
     // "local" signs out this device only, not the person's other devices.
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) setError(explain(error));
