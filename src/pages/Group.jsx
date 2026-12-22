@@ -1,11 +1,14 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Invites from '../Invites.jsx';
 import SharingSwitch from '../SharingSwitch.jsx';
 import { useSharing } from '../sharing.jsx';
 import { explain, supabase } from '../supabase.js';
+import { useGroupChanges } from '../useGroupChanges.js';
 import { run, useLoad } from '../useLoad.js';
+
+const LiveMap = lazy(() => import('../LiveMap.jsx'));
 
 export default function Group() {
   const { groupId } = useParams();
@@ -21,6 +24,18 @@ export default function Group() {
     const profiles = await run(supabase.from('profiles').select('id, display_name, is_child').in('id', members.map((m) => m.user_id)));
     return { group, people: members.map((m) => ({ ...m, ...profiles.find((p) => p.id === m.user_id) })) };
   }, [groupId]));
+  const { data: positions, error: mapError, reload: reloadPositions } = useLoad(useCallback(() => run(
+    supabase.from('live_positions').select('user_id, lat, lng, accuracy, recorded_at').eq('group_id', groupId),
+  ), [groupId]));
+  const { reload: reloadSharing } = sharing;
+  useGroupChanges(groupId, reloadPositions, useCallback(() => {
+    reload();
+    reloadSharing(); // my own sharing may have been stopped by a parent, or from another device
+  }, [reload, reloadSharing]));
+  const onMap = useMemo(() => (data?.people ?? []).flatMap((person) => {
+    const position = positions?.find((p) => p.user_id === person.user_id);
+    return position ? [{ ...person, ...position }] : [];
+  }), [data, positions]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
 
@@ -62,6 +77,11 @@ export default function Group() {
       await act('confirm_child_consent', { p_child: child.user_id });
     }
   }
+  async function disallowChild(child) {
+    if (window.confirm(`Stop allowing ${child.display_name} to share with ${data.group.name}? Their sharing stops now.`)) {
+      await act('withdraw_child_consent', { p_child: child.user_id });
+    }
+  }
   async function leave() {
     const question = active.length === 1
       ? `Leave ${data.group.name}? You are the last member, so the group is deleted.`
@@ -76,6 +96,13 @@ export default function Group() {
     <section className="page narrow">
       <h1>{data.group.name}</h1>
       {(actionError || error) && <p className="notice error" role="alert">{actionError || error}</p>}
+
+      {mapError && <p className="notice error" role="alert">{mapError}</p>}
+      {onMap.length > 0 ? (
+        <Suspense fallback={<p role="status">Loading map…</p>}>
+          <LiveMap key={groupId} people={onMap} myId={user.id} />
+        </Suspense>
+      ) : positions && <p>Nobody is sharing right now. The map appears when someone starts.</p>}
 
       {isAdmin && waiting.length > 0 && (
         <>
@@ -106,6 +133,9 @@ export default function Group() {
               <span className="actions tight">
                 {p.is_child && !p.guardian_consent_at && !me.is_child && (
                   <button className="link" disabled={busy} onClick={() => allowChild(p)}>Allow sharing</button>
+                )}
+                {p.is_child && p.guardian_consent_at && !me.is_child && (
+                  <button className="link" disabled={busy} onClick={() => disallowChild(p)}>Stop allowing sharing</button>
                 )}
                 <button className="link" disabled={busy} onClick={() => act('set_role', { p_user: p.user_id, p_role: p.role === 'admin' ? 'member' : 'admin' })}>
                   {p.role === 'admin' ? 'Remove as admin' : 'Make admin'}

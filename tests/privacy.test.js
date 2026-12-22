@@ -42,7 +42,9 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     create publication supabase_realtime;`);
-  await db.exec(readFileSync('supabase/migrations/001_schema.sql', 'utf8'));
+  for (const file of ['001_schema', '003_withdraw_child_consent']) { // 002 needs pg_cron, which only Supabase has
+    await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
+  }
 });
 
 beforeEach(async () => {
@@ -147,6 +149,20 @@ describe('sharing', () => {
     await call(ASHA, 'confirm_child_consent', home, KID);
     await call(KID, 'set_sharing', home, true);
     expect(await call(KID, 'share_location', 12.97, 77.59)).toBe(1);
+  });
+
+  test('a parent can take back consent, which stops the child sharing', async () => {
+    await join(KID); await join(RAVI);
+    await call(ASHA, 'confirm_child_consent', home, KID);
+    await call(KID, 'set_sharing', home, true);
+    await call(KID, 'share_location', 12.97, 77.59);
+    await expect(call(RAVI, 'withdraw_child_consent', home, KID)).rejects.toThrow('Only a group admin');
+    await expect(call(ASHA, 'withdraw_child_consent', home, RAVI)).rejects.toThrow('not a child');
+    await expect(as(null, 'select public.withdraw_child_consent($1, $2)', [home, KID], 'anon')).rejects.toThrow('permission denied');
+    await call(ASHA, 'withdraw_child_consent', home, KID);
+    expect(await count(ASHA, 'live_positions')).toBe(0);
+    expect(await call(KID, 'share_location', 13, 77.59)).toBe(0);
+    await expect(call(KID, 'set_sharing', home, true)).rejects.toThrow('parent');
   });
 
   test('history skips points that barely moved', async () => {
