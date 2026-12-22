@@ -130,13 +130,14 @@ a.row { text-decoration: none; }
 
 /* Map */
 .map { height: min(68vh, 40rem); margin-bottom: .75rem; border: 1px solid var(--line); border-radius: 18px; isolation: isolate; scroll-margin-top: 5.5rem; }
-.pin { --lift: 0px; }
-.badge { position: absolute; bottom: calc(15px + var(--lift)); left: 0; transform: translateX(-50%); display: flex; align-items: center; gap: .5rem; padding: 4px 14px 4px 4px; border: 2px solid var(--c); border-radius: 999px; background: #fff; color: #17302a; font-size: 1.05rem; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 10px #0004; }
+.pin { --lift: 0px; --gap: 15px; }
+.moving { --gap: 36px; } /* room for the direction arrow under the badge */
+.badge { position: absolute; bottom: calc(var(--gap) + var(--lift)); left: 0; transform: translateX(-50%); display: flex; align-items: center; gap: .5rem; padding: 4px 14px 4px 4px; border: 2px solid var(--c); border-radius: 999px; background: #fff; color: #17302a; font-size: 1.05rem; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 10px #0004; }
 .badge span { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
 .badge .avatar { position: relative; width: 32px; height: 32px; font-size: 1rem; }
 .me .badge { background: var(--c); color: #fff; border-color: #fff; }
 .me .badge .avatar { background: #fff; color: var(--c); }
-.stem { position: absolute; left: -1.5px; bottom: 0; width: 3px; height: calc(16px + var(--lift)); background: var(--c); }
+.stem { position: absolute; left: -1.5px; bottom: 0; width: 3px; height: calc(var(--gap) + 1px + var(--lift)); background: var(--c); }
 .dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: var(--c); box-shadow: 0 1px 4px #0006; }
 .dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: var(--c); opacity: 0; animation: ping 2.4s ease-out infinite; z-index: -1; }
 .arrow { display: none; position: absolute; left: -11px; top: -29px; width: 22px; height: 58px; }
