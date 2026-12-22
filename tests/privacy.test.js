@@ -42,7 +42,7 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     create publication supabase_realtime;`);
-  for (const file of ['001_schema', '003_withdraw_child_consent', '004_leave_group', '005_group_kind']) { // 002 needs pg_cron, which only Supabase has
+  for (const file of ['001_schema', '003_withdraw_child_consent', '004_leave_group', '005_group_kind', '006_invite_status']) { // 002 needs pg_cron, which only Supabase has
     await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
   }
 });
@@ -122,6 +122,16 @@ describe('joining', () => {
     await call(ASHA, 'approve_member', home, RAVI);
     expect(await count(RAVI, 'live_positions')).toBe(1);
     expect(await count(RAVI, 'invites')).toBe(0);
+  });
+
+  test('an invite knows whether I am already in the group', async () => {
+    const mine = (u) => as(u, 'select * from public.my_invite_status($1)', [code]);
+    expect(await mine(ASHA)).toEqual([{ group_id: home, status: 'active' }]);
+    expect(await mine(RAVI)).toEqual([]);
+    await call(RAVI, 'request_join', code);
+    expect(await mine(RAVI)).toEqual([{ group_id: home, status: 'pending' }]);
+    expect(await mine(OTHER)).toEqual([]);
+    await expect(as(null, 'select * from public.my_invite_status($1)', [code], 'anon')).rejects.toThrow('permission denied');
   });
 
   test('cancelled and expired invites stop working', async () => {
