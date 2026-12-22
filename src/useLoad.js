@@ -24,6 +24,15 @@ export function useLoad(load) {
     }
   }, [load]);
 
+  // Changes loaded data in place. Anything still loading is older, so it is dropped.
+  const patch = useCallback((change) => {
+    setState((old) => {
+      if (old.data === undefined) return old;
+      latest.current++;
+      return { ...old, data: change(old.data) };
+    });
+  }, []);
+
   useEffect(() => {
     setState({ data: undefined, error: '' });
     reload();
@@ -34,5 +43,5 @@ export function useLoad(load) {
     };
   }, [reload]);
 
-  return { ...state, reload };
+  return { ...state, reload, patch };
 }

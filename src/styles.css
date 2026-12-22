@@ -139,6 +139,12 @@ a.row { text-decoration: none; }
 .stem { position: absolute; left: -1.5px; bottom: 0; width: 3px; height: calc(16px + var(--lift)); background: var(--c); }
 .dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: var(--c); box-shadow: 0 1px 4px #0006; }
 .dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: var(--c); opacity: 0; animation: ping 2.4s ease-out infinite; z-index: -1; }
+.arrow { display: none; position: absolute; left: -11px; top: -29px; width: 22px; height: 58px; }
+.arrow::before { content: ""; position: absolute; left: 0; top: 0; width: 22px; height: 18px; background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); }
+.arrow::after { content: ""; position: absolute; left: 4px; top: 5px; width: 14px; height: 11px; background: var(--c); clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); }
+.arrow { filter: drop-shadow(0 1px 2px #0008); }
+.moving .arrow { display: block; }
+.old .arrow { display: none; }
 .old { opacity: .6; filter: grayscale(.8); }
 .old .dot::after { animation: none; }
 @keyframes ping { from { transform: scale(1); opacity: .55; } to { transform: scale(2.8); opacity: 0; } }

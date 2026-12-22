@@ -2,8 +2,12 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'react';
 import Avatar from './Avatar.jsx';
+import { bearing, metresBetween } from './geo.js';
 import { initialOf } from './people.js';
 import { STALE_AFTER, updatedText } from './time.js';
+
+const GLIDE = 2_500; // a little under the time between updates, so movement looks continuous
+const MOVING_FOR = 30_000; // hide the direction arrow this long after the last move
 
 // `people` are those with a position: { user_id, display_name, lat, lng, accuracy, recorded_at }
 export default function LiveMap({ people, myId }) {
@@ -11,6 +15,7 @@ export default function LiveMap({ people, myId }) {
   const map = useRef(null);
   const markers = useRef(new Map());
   const [now, setNow] = useState(Date.now);
+  const [following, setFollowing] = useState(null);
 
   useEffect(() => {
     map.current = L.map(box.current);
@@ -19,10 +24,12 @@ export default function LiveMap({ people, myId }) {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map.current);
     map.current.on('zoomend', stackBadges);
+    map.current.on('dragstart', () => setFollowing(null));
     showEveryone();
-    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    const timer = setInterval(() => setNow(Date.now()), 5_000);
     return () => {
       clearInterval(timer);
+      for (const marker of markers.current.values()) cancelAnimationFrame(marker.frame);
       map.current.remove();
       markers.current.clear();
     };
@@ -36,6 +43,7 @@ export default function LiveMap({ people, myId }) {
     const shown = new Set(people.map((p) => p.user_id));
     for (const [id, { pin, circle }] of markers.current) {
       if (shown.has(id)) continue;
+      cancelAnimationFrame(markers.current.get(id).frame);
       pin.remove();
       circle.remove();
       markers.current.delete(id);
@@ -57,13 +65,48 @@ export default function LiveMap({ people, myId }) {
       marker.root.style.setProperty('--c', p.color);
       marker.root.classList.toggle('me', p.user_id === myId);
       marker.root.classList.toggle('old', now - new Date(p.recorded_at) > STALE_AFTER);
-      marker.pin.setLatLng([p.lat, p.lng]);
-      marker.circle.setLatLng([p.lat, p.lng]).setRadius(p.accuracy ?? 0);
+      marker.circle.setRadius(p.accuracy ?? 0);
+      if (marker.at?.lat !== p.lat || marker.at?.lng !== p.lng) moveTo(marker, p);
+      marker.root.classList.toggle('moving', !!marker.movedAt && now - marker.movedAt < MOVING_FOR);
     }
     stackBadges();
   }, [people, now, myId]);
 
+  useEffect(() => {
+    const person = people.find((p) => p.user_id === following);
+    if (person) map.current.panTo([person.lat, person.lng], { duration: 1 });
+  }, [people, following]);
+
+  // Glides a marker to its new place and turns its arrow the way the person is going.
+  function moveTo(marker, { lat, lng, accuracy }) {
+    const from = marker.pin.getLatLng();
+    marker.at = { lat, lng };
+    marker.turnedAt ??= marker.at;
+    // Small hops are GPS wobble, not movement.
+    if (metresBetween(marker.turnedAt, marker.at) > Math.max(6, Math.min(accuracy ?? 0, 50) / 2)) {
+      marker.arrow.style.transform = `rotate(${bearing(marker.turnedAt, marker.at)}deg)`;
+      marker.turnedAt = marker.at;
+      marker.movedAt = Date.now();
+    }
+    const place = (point) => {
+      marker.pin.setLatLng(point);
+      marker.circle.setLatLng(point);
+    };
+    cancelAnimationFrame(marker.frame);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || document.hidden || metresBetween(from, marker.at) > 2_000) return place(marker.at);
+    const began = performance.now();
+    const step = (time) => {
+      const part = Math.min(1, Math.max(0, (time - began) / GLIDE));
+      place([from.lat + (lat - from.lat) * part, from.lng + (lng - from.lng) * part]);
+      if (part < 1) marker.frame = requestAnimationFrame(step);
+      else stackBadges();
+    };
+    marker.frame = requestAnimationFrame(step);
+  }
+
   function showEveryone() {
+    setFollowing(null);
     map.current.fitBounds(L.latLngBounds(people.map((p) => [p.lat, p.lng])), { paddingTopLeft: [75, 110], paddingBottomRight: [75, 35], maxZoom: 16 });
   }
 
@@ -83,6 +126,13 @@ export default function LiveMap({ people, myId }) {
   // On a phone the list can push the map off the screen.
   const scrollToMap = () => box.current.scrollIntoView({ block: 'start' });
 
+  function follow(p) {
+    if (following === p.user_id) return setFollowing(null);
+    setFollowing(p.user_id);
+    map.current.setView([p.lat, p.lng], Math.max(16, map.current.getZoom()));
+    scrollToMap();
+  }
+
   return (
     <>
       <div ref={box} className="map" role="region" aria-label="Map of people who are sharing" />
@@ -96,7 +146,7 @@ export default function LiveMap({ people, myId }) {
                 <small className="block">{updatedText(p.recorded_at, now)}</small>
               </span>
             </span>
-            <button className="link" onClick={() => { map.current.setView([p.lat, p.lng], 16); scrollToMap(); }}>Find on map</button>
+            <button className="link" aria-pressed={following === p.user_id} onClick={() => follow(p)}>{following === p.user_id ? 'Stop following' : 'Follow'}</button>
           </li>
         ))}
       </ul>
@@ -115,5 +165,6 @@ function makePin() {
   const initial = make('i', 'avatar');
   const name = make('span', '');
   const badge = make('div', 'badge', initial, name);
-  return { initial, name, badge, root: make('div', 'pin-body', badge, make('b', 'stem'), make('b', 'dot')) };
+  const arrow = make('b', 'arrow');
+  return { initial, name, badge, arrow, root: make('div', 'pin-body', badge, make('b', 'stem'), arrow, make('b', 'dot')) };
 }

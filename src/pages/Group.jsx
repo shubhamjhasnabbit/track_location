@@ -30,14 +30,19 @@ export default function Group() {
     const profiles = await run(supabase.from('profiles').select('id, display_name, is_child').in('id', members.map((m) => m.user_id)));
     return { group, people: members.map((m, i) => ({ ...m, color: colorFor(i), ...profiles.find((p) => p.id === m.user_id) })) };
   }, [groupId]));
-  const { data: positions, error: mapError, reload: reloadPositions } = useLoad(useCallback(() => run(
+  const { data: positions, error: mapError, reload: reloadPositions, patch: patchPositions } = useLoad(useCallback(() => run(
     supabase.from('live_positions').select('user_id, lat, lng, accuracy, recorded_at').eq('group_id', groupId),
   ), [groupId]));
   const { reload: reloadSharing } = sharing;
-  useGroupChanges(groupId, reloadPositions, useCallback(() => {
-    reload();
-    reloadSharing(); // my own sharing may have been stopped by a parent, or from another device
-  }, [reload, reloadSharing]));
+  useGroupChanges(groupId, {
+    onMove: useCallback((position) => patchPositions((all) => [...all.filter((p) => p.user_id !== position.user_id), position]), [patchPositions]),
+    onGone: useCallback((userId) => patchPositions((all) => all.filter((p) => p.user_id !== userId)), [patchPositions]),
+    onPositions: reloadPositions,
+    onMembers: useCallback(() => {
+      reload();
+      reloadSharing(); // my own sharing may have been stopped by a parent, or from another device
+    }, [reload, reloadSharing]),
+  });
   const onMap = useMemo(() => (data?.people ?? []).flatMap((person) => {
     const position = positions?.find((p) => p.user_id === person.user_id);
     return position ? [{ ...person, ...position }] : [];

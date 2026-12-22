@@ -1,9 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useAuth } from './auth.jsx';
+import { metresBetween } from './geo.js';
 import { supabase } from './supabase.js';
 import { run, useLoad } from './useLoad.js';
 
-const SEND_GAP = 10_000; // at most one update every 10 seconds
+const MOVING_GAP = 3_000; // while moving, one update every 3 seconds
+const STILL_GAP = 15_000; // GPS wobbles when standing still, so send less often
+const MOVED = 5; // metres
 const CHECK_EVERY = 60_000; // when standing still, confirm the position every minute
 const TOO_OLD = 30_000; // the server stamps the time, so never send an old position
 
@@ -83,10 +86,14 @@ function sendPosition({ onStatus, onNobody }) {
   let busy = false;
   let lastSent = 0;
   let next = null;
+  let sentFrom = null;
 
   async function send() {
-    if (stopped || busy || !next || Date.now() - lastSent < SEND_GAP) return;
+    if (stopped || busy || !next) return;
     const { coords, at } = next;
+    const here = { lat: coords.latitude, lng: coords.longitude };
+    const moving = !sentFrom || metresBetween(sentFrom, here) > MOVED;
+    if (Date.now() - lastSent < (moving ? MOVING_GAP : STILL_GAP)) return;
     next = null;
     if (Date.now() - at > TOO_OLD) return;
     busy = true;
@@ -96,6 +103,7 @@ function sendPosition({ onStatus, onNobody }) {
         p_lat: coords.latitude, p_lng: coords.longitude, p_accuracy: coords.accuracy,
       }));
       if (stopped) return;
+      sentFrom = here;
       onStatus('on');
       if (count === 0) onNobody(); // sharing was turned off on another device
     } catch {
@@ -113,15 +121,31 @@ function sendPosition({ onStatus, onNobody }) {
     if (!stopped) onStatus(e.code === e.PERMISSION_DENIED ? 'blocked' : 'finding');
   }
   const check = () => navigator.geolocation.getCurrentPosition(found, failed, options);
-  const onVisible = () => { if (!document.hidden) check(); };
+  // A phone that goes to sleep stops sending, so keep its screen on while sharing.
+  // Not every browser can, and the phone may refuse on low battery.
+  let wakeLock = null;
+  async function stayAwake() {
+    try {
+      const lock = await navigator.wakeLock?.request('screen');
+      if (stopped) lock?.release();
+      else wakeLock = lock;
+    } catch { /* sharing still works, but the screen may turn off */ }
+  }
+  const onVisible = () => {
+    if (document.hidden) return;
+    check();
+    stayAwake(); // the browser lets go of the screen whenever the page is hidden
+  };
 
   onStatus('finding');
+  stayAwake();
   const watch = navigator.geolocation.watchPosition(found, failed, options);
-  const sendTimer = setInterval(send, 2_000);
+  const sendTimer = setInterval(send, 500);
   const checkTimer = setInterval(check, CHECK_EVERY);
   document.addEventListener('visibilitychange', onVisible);
   return () => {
     stopped = true;
+    wakeLock?.release();
     navigator.geolocation.clearWatch(watch);
     clearInterval(sendTimer);
     clearInterval(checkTimer);
