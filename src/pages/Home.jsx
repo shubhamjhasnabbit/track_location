@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth.jsx';
 import { HISTORY_DAYS } from '../config.js';
 
 const promises = [
@@ -9,6 +10,7 @@ const promises = [
 ];
 
 export default function Home() {
+  const { user } = useAuth();
   return (
     <>
       <section className="hero">
@@ -16,8 +18,14 @@ export default function Home() {
           <h1>Know your family is safe, without calling everyone.</h1>
           <p>Make a private group, invite your family, and see each other on one live map.</p>
           <div className="actions">
-            <Link to="/signup" className="button">Create account</Link>
-            <Link to="/login" className="button quiet">Log in</Link>
+            {user ? (
+              <Link to="/groups" className="button">Open my groups</Link>
+            ) : (
+              <>
+                <Link to="/signup" className="button">Create account</Link>
+                <Link to="/login" className="button quiet">Log in</Link>
+              </>
+            )}
           </div>
         </div>
         <svg className="rings" viewBox="0 0 320 320" role="img" aria-label="Four family members around one circle">

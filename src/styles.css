@@ -35,6 +35,22 @@ main { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
 .promises dt { font-weight: 650; font-size: 1.1rem; margin-bottom: .3rem; }
 .promises dd { margin: 0; }
 
+.narrow { max-width: 28rem; }
+.page h2 { margin-top: 2.5rem; }
+.page p a { color: var(--ink); }
+button.button { font: inherit; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .6; cursor: progress; }
+.form { display: grid; gap: 1.1rem; margin: 1.5rem 0; }
+.field { display: grid; gap: .35rem; color: var(--ink); font-weight: 600; }
+.field input { font: inherit; font-weight: 400; min-height: 48px; padding: .6rem .8rem; border: 1px solid #7d9691; border-radius: 10px; background: var(--card); color: var(--ink); }
+.field input:focus { outline: 3px solid var(--pin); outline-offset: 1px; }
+small { color: var(--text); font-weight: 400; font-size: .9rem; }
+.check { display: flex; gap: .75rem; align-items: flex-start; color: var(--ink); }
+.check input { width: 1.35rem; height: 1.35rem; margin: .15rem 0 0; flex: none; accent-color: var(--ink); }
+.check small { display: block; }
+.notice { margin: 0; padding: .75rem 1rem; border-left: 4px solid var(--pin); background: var(--card); color: var(--ink); }
+.notice.error { border-color: #c8402f; }
+
 @media (max-width: 640px) {
   .hero { grid-template-columns: 1fr; gap: 1.5rem; padding: 2.25rem 0; }
   .rings { max-width: 13rem; order: -1; }

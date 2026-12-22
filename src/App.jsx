@@ -1,9 +1,17 @@
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { SignedIn, SignedOut, useAuth } from './auth.jsx';
 import { APP_NAME } from './config.js';
+import ForgotPassword from './pages/ForgotPassword.jsx';
 import Home from './pages/Home.jsx';
+import Login from './pages/Login.jsx';
 import NotReady from './pages/NotReady.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
+import Settings from './pages/Settings.jsx';
+import Signup from './pages/Signup.jsx';
+import { supabase } from './supabase.js';
 
 export default function App() {
+  const { user } = useAuth();
   return (
     <div className="shell">
       <header className="bar">
@@ -13,18 +21,35 @@ export default function App() {
         </Link>
         <nav className="nav" aria-label="Main">
           <NavLink to="/" end>Home</NavLink>
-          <NavLink to="/groups">My groups</NavLink>
-          <NavLink to="/settings">Settings</NavLink>
+          {user ? (
+            <>
+              <NavLink to="/groups">My groups</NavLink>
+              <NavLink to="/settings">Settings</NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login">Log in</NavLink>
+              <NavLink to="/signup">Create account</NavLink>
+            </>
+          )}
         </nav>
       </header>
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/signup" element={<NotReady title="Create your account" />} />
-          <Route path="/login" element={<NotReady title="Log in" />} />
-          <Route path="/groups" element={<NotReady title="My groups" />} />
-          <Route path="/settings" element={<NotReady title="Settings" />} />
-          <Route path="*" element={<NotReady title="Page not found" text="Check the link, or go back to the home page." />} />
+          {supabase && (
+            <>
+              <Route path="/signup" element={<SignedOut><Signup /></SignedOut>} />
+              <Route path="/login" element={<SignedOut><Login /></SignedOut>} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/groups" element={<SignedIn><NotReady title="My groups" /></SignedIn>} />
+              <Route path="/settings" element={<SignedIn><Settings /></SignedIn>} />
+            </>
+          )}
+          <Route path="*" element={supabase
+            ? <NotReady title="Page not found" text="Check the link, or go back to the home page." />
+            : <NotReady title="Accounts are not set up yet" text="The site is missing its Supabase settings." />} />
         </Routes>
       </main>
     </div>
