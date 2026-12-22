@@ -1,0 +1,30 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# API keys and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+secrets.*
+*apikey*
+*api_key*
+*api-key*
+
+# Dependencies
+node_modules/
+
+# Local settings
+.claude/settings.local.json
+*.local
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
