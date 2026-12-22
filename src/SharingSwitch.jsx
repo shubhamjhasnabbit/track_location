@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HISTORY_DAYS } from './config.js';
+import ConsentDetails from './ConsentDetails.jsx';
 import { askForLocation, useSharing } from './sharing.jsx';
 import { explain } from './supabase.js';
 
@@ -47,14 +47,7 @@ export default function SharingSwitch({ group, me, others, onChange }) {
       ) : (
         <div className="consent">
           <h3>Before you share with {group.name}</h3>
-          <ul>
-            <li><strong>Who sees it:</strong> {others.length ? others.map((p) => p.display_name).join(', ') : 'nobody else yet'}, and anyone an admin approves later.</li>
-            <li><strong>What they see:</strong> where you are now, where you went while sharing, and the times.</li>
-            <li><strong>How long:</strong> history is deleted after {HISTORY_DAYS} days.</li>
-            <li><strong>When:</strong> only while {window.location.host} is open on this device with the screen on.</li>
-            <li><strong>Stopping:</strong> tap Stop sharing at the top of any page.</li>
-          </ul>
-          <p>Your browser will ask to use your location. Choose Allow.</p>
+          <ConsentDetails others={others} />
           <div className="actions">
             <button className="button" disabled={busy} onClick={agree}>{busy ? 'Finding your location…' : 'I agree, start sharing'}</button>
             <button className="button quiet" disabled={busy} onClick={() => { setAsking(false); setError(''); }}>Not now</button>

@@ -42,7 +42,7 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     create publication supabase_realtime;`);
-  for (const file of ['001_schema', '003_withdraw_child_consent', '004_leave_group', '005_group_kind', '006_invite_status']) { // 002 needs pg_cron, which only Supabase has
+  for (const file of ['001_schema', '003_withdraw_child_consent', '004_leave_group', '005_group_kind', '006_invite_status', '007_share_requests']) { // 002 needs pg_cron, which only Supabase has
     await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
   }
 });
@@ -186,6 +186,20 @@ describe('sharing', () => {
     expect(await count(ASHA, 'live_positions')).toBe(0);
     expect(await call(KID, 'share_location', 13, 77.59)).toBe(0);
     await expect(call(KID, 'set_sharing', home, true)).rejects.toThrow('parent');
+  });
+
+  test('asking everyone to share never turns sharing on', async () => {
+    await join(RAVI);
+    await call(RAVI, 'ask_to_share', home);
+    expect(await as(ASHA, 'select requested_by from public.share_requests')).toEqual([{ requested_by: RAVI }]);
+    expect(await as(ASHA, 'select sharing from public.group_members')).toEqual([{ sharing: false }, { sharing: false }]);
+    await expect(call(ASHA, 'ask_to_share', home)).rejects.toThrow('a moment ago');
+    await db.query(`update public.share_requests set created_at = now() - interval '2 minutes'`);
+    await call(ASHA, 'ask_to_share', home);
+    expect(await count(OTHER, 'share_requests')).toBe(0);
+    await expect(call(OTHER, 'ask_to_share', home)).rejects.toThrow('not in this group');
+    await expect(as(RAVI, 'delete from public.share_requests')).rejects.toThrow('permission denied');
+    await expect(as(null, 'select public.ask_to_share($1)', [home], 'anon')).rejects.toThrow('permission denied');
   });
 
   test('history skips points that barely moved', async () => {

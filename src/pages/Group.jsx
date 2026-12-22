@@ -5,6 +5,7 @@ import Invites from '../Invites.jsx';
 import { KINDS } from '../config.js';
 import LeaveDialog from '../LeaveDialog.jsx';
 import NameForm from '../NameForm.jsx';
+import OneMap from '../OneMap.jsx';
 import SharingSwitch from '../SharingSwitch.jsx';
 import { useSharing } from '../sharing.jsx';
 import { explain, supabase } from '../supabase.js';
@@ -119,6 +120,8 @@ export default function Group() {
           <LiveMap key={groupId} people={onMap} myId={user.id} />
         </Suspense>
       ) : positions && <p>Nobody is sharing right now. The map appears when someone starts.</p>}
+
+      {me && <OneMap group={data.group} me={me} people={active} onMapCount={onMap.length} onChange={reload} />}
 
       {isAdmin && waiting.length > 0 && (
         <>
