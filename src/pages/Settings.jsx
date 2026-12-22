@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import { Field, Form } from '../Form.jsx';
+import NameForm from '../NameForm.jsx';
 import { useSharing } from '../sharing.jsx';
 import { explain, supabase } from '../supabase.js';
 
@@ -22,13 +22,6 @@ export default function Settings() {
     return () => { current = false; };
   }, [user.id]);
 
-  async function saveName({ name }) {
-    setSaved(false);
-    const result = await supabase.from('profiles').update({ display_name: name.trim() }).eq('id', user.id);
-    if (!result.error) setSaved(true);
-    return result;
-  }
-
   async function logOut() {
     // If this device was sharing, take the marker off the map. Log out even if that fails.
     if (sending) await stop(groups.map((g) => g.id)).catch(() => {});
@@ -41,10 +34,9 @@ export default function Settings() {
     <section className="page narrow">
       <h1>Settings</h1>
       {profile && (
-        <Form action="Save name" busyText="Saving…" onSubmit={saveName}>
-          <Field label="Your name" name="name" defaultValue={profile.display_name} onChange={() => setSaved(false)} autoComplete="name" maxLength={60} pattern=".*\S.*" hint="Your family sees this on the map." />
+        <NameForm userId={user.id} name={profile.display_name} onSaved={() => setSaved(true)} onChange={() => setSaved(false)}>
           {saved && <p className="notice" role="status">Name saved.</p>}
-        </Form>
+        </NameForm>
       )}
       {!profile && !error && <p role="status">Loading…</p>}
       {error && <p className="notice error" role="alert">{error}</p>}

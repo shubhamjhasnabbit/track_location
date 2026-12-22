@@ -55,6 +55,8 @@ small { color: var(--text); font-weight: 400; font-size: .9rem; }
 .list li { border-bottom: 1px solid var(--line); }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; min-height: 56px; padding: .6rem 0; color: var(--ink); overflow-wrap: anywhere; }
 a.row { text-decoration: none; }
+.full { flex-basis: 100%; }
+.full .form { margin: .5rem 0; }
 a.row:hover strong { text-decoration: underline; }
 .tag { margin-left: .5rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 6px; font-size: .85rem; color: var(--text); }
 .actions.tight { margin: 0; align-items: center; gap: .5rem 1rem; }

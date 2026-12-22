@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Invites from '../Invites.jsx';
 import LeaveDialog from '../LeaveDialog.jsx';
+import NameForm from '../NameForm.jsx';
 import SharingSwitch from '../SharingSwitch.jsx';
 import { useSharing } from '../sharing.jsx';
 import { explain, supabase } from '../supabase.js';
@@ -39,6 +40,7 @@ export default function Group() {
   }), [data, positions]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [editingName, setEditingName] = useState(false);
   const [choosingAdmin, setChoosingAdmin] = useState(false);
 
   // Runs one database action, then shows the up-to-date list. Returns true if it worked.
@@ -139,6 +141,13 @@ export default function Group() {
         {active.map((p) => (
           <li key={p.user_id} className="row">
             <Person person={p} you={p.user_id === user.id} />
+            {p === me && !editingName && <button className="link" onClick={() => setEditingName(true)}>Edit name</button>}
+            {p === me && editingName && (
+              <div className="full">
+                <NameForm userId={user.id} name={p.display_name} autoFocus onSaved={async () => { await reload(); setEditingName(false); }} />
+                <button className="link" onClick={() => setEditingName(false)}>Cancel</button>
+              </div>
+            )}
             {isAdmin && p.user_id !== user.id && (
               <span className="actions tight">
                 {p.is_child && !p.guardian_consent_at && !me.is_child && (
