@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Invites from '../Invites.jsx';
+import LeaveDialog from '../LeaveDialog.jsx';
 import SharingSwitch from '../SharingSwitch.jsx';
 import { useSharing } from '../sharing.jsx';
 import { explain, supabase } from '../supabase.js';
@@ -38,15 +39,21 @@ export default function Group() {
   }), [data, positions]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [choosingAdmin, setChoosingAdmin] = useState(false);
 
   // Runs one database action, then shows the up-to-date list. Returns true if it worked.
   async function act(fn, args) {
     setBusy(true);
     const { error } = await supabase.rpc(fn, { p_group: groupId, ...args });
     setActionError(error ? explain(error) : '');
-    if (!error || fn !== 'remove_member' || args.p_user !== user.id) await reload();
+    const left = !error && (fn === 'leave_group' || args.p_user === user.id && fn === 'remove_member');
+    if (left) {
+      sharing.reload();
+      navigate('/groups', { replace: true });
+      return;
+    }
+    await reload();
     setBusy(false);
-    return !error;
   }
 
   if (!data) {
@@ -83,13 +90,16 @@ export default function Group() {
     }
   }
   async function leave() {
-    const question = active.length === 1
+    const others = active.filter((p) => p !== me);
+    if (isAdmin && others.length > 0 && !others.some((p) => p.role === 'admin')) {
+      setActionError('');
+      setChoosingAdmin(true);
+      return;
+    }
+    const question = others.length === 0
       ? `Leave ${data.group.name}? You are the last member, so the group is deleted.`
       : `Leave ${data.group.name}? Your location history in this group is deleted.`;
-    if (window.confirm(question) && await act('remove_member', { p_user: user.id })) {
-      sharing.reload();
-      navigate('/groups', { replace: true });
-    }
+    if (window.confirm(question)) await act('remove_member', { p_user: user.id });
   }
 
   return (
@@ -151,6 +161,16 @@ export default function Group() {
 
       <h2>Leave group</h2>
       <button className="button quiet" disabled={busy} onClick={leave}>Leave {data.group.name}</button>
+      {choosingAdmin && active.length > 1 && (
+        <LeaveDialog
+          group={data.group}
+          others={active.filter((p) => p !== me)}
+          busy={busy}
+          error={actionError}
+          onLeave={(newAdmin) => act('leave_group', { p_new_admin: newAdmin })}
+          onClose={() => setChoosingAdmin(false)}
+        />
+      )}
     </section>
   );
 }

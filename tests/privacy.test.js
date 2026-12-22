@@ -42,7 +42,7 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     create publication supabase_realtime;`);
-  for (const file of ['001_schema', '003_withdraw_child_consent']) { // 002 needs pg_cron, which only Supabase has
+  for (const file of ['001_schema', '003_withdraw_child_consent', '004_leave_group']) { // 002 needs pg_cron, which only Supabase has
     await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
   }
 });
@@ -199,6 +199,34 @@ describe('leaving', () => {
     await call(ASHA, 'set_role', home, RAVI, 'admin');
     await call(ASHA, 'remove_member', home, ASHA);
     expect(await count(RAVI, 'group_members')).toBe(1);
+  });
+
+  test('an admin who leaves can choose the next admin', async () => {
+    await join(RAVI); await join(KID);
+    await expect(call(ASHA, 'leave_group', home, OTHER)).rejects.toThrow('Choose someone who is in this group');
+    await expect(call(RAVI, 'leave_group', home, KID)).rejects.toThrow('Only a group admin');
+    await expect(call(OTHER, 'leave_group', home)).rejects.toThrow('not in this group');
+    await expect(as(null, 'select public.leave_group($1)', [home], 'anon')).rejects.toThrow('permission denied');
+    await call(ASHA, 'leave_group', home, KID);
+    expect(await as(RAVI, 'select user_id, role from public.group_members order by user_id'))
+      .toEqual([{ user_id: RAVI, role: 'member' }, { user_id: KID, role: 'admin' }]);
+  });
+
+  test('if they choose nobody, the first adult who joined takes over', async () => {
+    await join(KID); await join(STRANGER); await join(RAVI);
+    for (const [u, day] of [[KID, 1], [STRANGER, 2], [RAVI, 3]]) {
+      await db.query(`update public.group_members set created_at = now() + $2 * interval '1 day' where user_id = $1`, [u, day]);
+    }
+    await call(ASHA, 'leave_group', home);
+    expect(await as(RAVI, `select user_id from public.group_members where role = 'admin'`)).toEqual([{ user_id: STRANGER }]);
+  });
+
+  test('nobody is promoted when an ordinary member or one of two admins leaves', async () => {
+    await join(RAVI); await join(KID); await join(OTHER);
+    await call(KID, 'leave_group', home);
+    await call(ASHA, 'set_role', home, RAVI, 'admin');
+    await call(ASHA, 'leave_group', home);
+    expect(await as(RAVI, 'select role from public.group_members where user_id = $1 and group_id = $2', [OTHER, home])).toEqual([{ role: 'member' }]);
   });
 
   test('deleting an account removes its data and keeps the group running', async () => {
