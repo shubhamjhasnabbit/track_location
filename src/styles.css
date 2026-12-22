@@ -72,7 +72,7 @@ a.row:hover strong { text-decoration: underline; }
 .banner { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 1.25rem; background: #f2a33a; color: #12262b; font-weight: 600; }
 .banner button { flex: none; font: inherit; min-height: 44px; padding: .4rem 1rem; border: 0; border-radius: 8px; background: #12262b; color: #fff; cursor: pointer; }
 
-.map { height: min(60vh, 30rem); margin-bottom: .5rem; border: 1px solid var(--line); border-radius: 12px; isolation: isolate; }
+.map { height: min(60vh, 30rem); margin-bottom: .5rem; border: 1px solid var(--line); border-radius: 12px; isolation: isolate; scroll-margin-top: 5.5rem; }
 .pin span { position: absolute; transform: translate(-50%, calc(-100% - 8px)); padding: .3rem .7rem; border: 2px solid #fff; border-radius: 8px; background: #12343b; color: #fff; font: 600 .95rem/1.2 "Segoe UI", system-ui, sans-serif; white-space: nowrap; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 4px #0006; }
 .pin::after { content: ""; position: absolute; width: 14px; height: 14px; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 50%; background: #f2a33a; box-shadow: 0 1px 4px #0006; }
 .pin:has(.old) { opacity: .55 !important; }

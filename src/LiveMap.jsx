@@ -59,6 +59,9 @@ export default function LiveMap({ people, myId }) {
     map.current.fitBounds(L.latLngBounds(people.map((p) => [p.lat, p.lng])), { padding: [60, 60], maxZoom: 16 });
   }
 
+  // On a phone the list can push the map off the screen.
+  const scrollToMap = () => box.current.scrollIntoView({ block: 'start' });
+
   return (
     <>
       <div ref={box} className="map" role="region" aria-label="Map of people who are sharing" />
@@ -69,11 +72,11 @@ export default function LiveMap({ people, myId }) {
               <strong>{p.display_name}</strong>{p.user_id === myId && ' (you)'}
               <small className="block">{updatedText(p.recorded_at, now)}</small>
             </span>
-            <button className="link" onClick={() => map.current.setView([p.lat, p.lng], 16)}>Find on map</button>
+            <button className="link" onClick={() => { map.current.setView([p.lat, p.lng], 16); scrollToMap(); }}>Find on map</button>
           </li>
         ))}
       </ul>
-      {people.length > 1 && <button className="button quiet small" onClick={showEveryone}>Show everyone</button>}
+      {people.length > 1 && <button className="button quiet small" onClick={() => { showEveryone(); scrollToMap(); }}>Show everyone</button>}
     </>
   );
 }
