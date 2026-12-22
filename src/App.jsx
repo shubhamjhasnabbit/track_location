@@ -2,6 +2,8 @@ import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import { SignedIn, SignedOut, useAuth } from './auth.jsx';
 import { APP_NAME } from './config.js';
 import ForgotPassword from './pages/ForgotPassword.jsx';
+import { Lights, Snow } from './Festive.jsx';
+import Icon from './Icon.jsx';
 import Group from './pages/Group.jsx';
 import Groups from './pages/Groups.jsx';
 import Home from './pages/Home.jsx';
@@ -19,6 +21,7 @@ export default function App() {
   const { user } = useAuth();
   return (
     <div className="shell">
+      <Snow />
       <SharingBanner />
       <header className="bar">
         <Link to="/" className="brand">
@@ -26,20 +29,21 @@ export default function App() {
           {APP_NAME}
         </Link>
         <nav className="nav" aria-label="Main">
-          <NavLink to="/" end>Home</NavLink>
+          <NavLink to="/" end><Icon name="home" />Home</NavLink>
           {user ? (
             <>
-              <NavLink to="/groups">My groups</NavLink>
-              <NavLink to="/settings">Settings</NavLink>
+              <NavLink to="/groups"><Icon name="groups" />My groups</NavLink>
+              <NavLink to="/settings"><Icon name="settings" />Settings</NavLink>
             </>
           ) : (
             <>
-              <NavLink to="/login">Log in</NavLink>
-              <NavLink to="/signup">Create account</NavLink>
+              <NavLink to="/login"><Icon name="login" />Log in</NavLink>
+              <NavLink to="/signup"><Icon name="signup" />Create account</NavLink>
             </>
           )}
         </nav>
       </header>
+      <Lights />
       <main>
         <Routes>
           <Route path="/" element={<Home />} />

@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import Avatar from '../Avatar.jsx';
 import { KINDS } from '../config.js';
+import { colorFor } from '../people.js';
 import { explain, supabase } from '../supabase.js';
 import { run, useLoad } from '../useLoad.js';
 
@@ -50,11 +52,11 @@ export default function Groups() {
             return groups.length > 0 && (
               <div key={kind}>
                 <h2>{title}</h2>
-                <ul className="list">
+                <ul className="list tiles">
                   {groups.map((g) => (
                     <li key={g.id}>
                       <Link to={`/groups/${g.id}`} className="row">
-                        <strong>{g.name}</strong>
+                        <span className="person"><Avatar name={g.name} color={colorFor(kind === 'family' ? 0 : 1)} /><strong>{g.name}</strong></span>
                         {g.role === 'admin' && <span className="tag">Admin</span>}
                       </Link>
                     </li>

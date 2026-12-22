@@ -2,10 +2,12 @@ import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Invites from '../Invites.jsx';
+import Avatar from '../Avatar.jsx';
 import { KINDS } from '../config.js';
 import LeaveDialog from '../LeaveDialog.jsx';
 import NameForm from '../NameForm.jsx';
 import OneMap from '../OneMap.jsx';
+import { colorFor } from '../people.js';
 import SharingSwitch from '../SharingSwitch.jsx';
 import { useSharing } from '../sharing.jsx';
 import { explain, supabase } from '../supabase.js';
@@ -26,7 +28,7 @@ export default function Group() {
     ]);
     if (!group) return { group: null };
     const profiles = await run(supabase.from('profiles').select('id, display_name, is_child').in('id', members.map((m) => m.user_id)));
-    return { group, people: members.map((m) => ({ ...m, ...profiles.find((p) => p.id === m.user_id) })) };
+    return { group, people: members.map((m, i) => ({ ...m, color: colorFor(i), ...profiles.find((p) => p.id === m.user_id) })) };
   }, [groupId]));
   const { data: positions, error: mapError, reload: reloadPositions } = useLoad(useCallback(() => run(
     supabase.from('live_positions').select('user_id, lat, lng, accuracy, recorded_at').eq('group_id', groupId),
@@ -109,99 +111,105 @@ export default function Group() {
   }
 
   return (
-    <section className="page narrow">
-      <h1>{data.group.name}</h1>
-      <p>{KINDS[kind]} group</p>
+    <section className="page">
+      <header className="group-head">
+        <h1>{data.group.name}</h1>
+        <span className="tag">{KINDS[kind]} group</span>
+      </header>
       {(actionError || error) && <p className="notice error" role="alert">{actionError || error}</p>}
-
-      {mapError && <p className="notice error" role="alert">{mapError}</p>}
-      {onMap.length > 0 ? (
-        <Suspense fallback={<p role="status">Loading map…</p>}>
-          <LiveMap key={groupId} people={onMap} myId={user.id} />
-        </Suspense>
-      ) : positions && <p>Nobody is sharing right now. The map appears when someone starts.</p>}
-
-      {me && <OneMap group={data.group} me={me} people={active} onMapCount={onMap.length} onChange={reload} />}
-
-      {isAdmin && waiting.length > 0 && (
-        <>
-          <h2>Waiting to join</h2>
-          <p>Only approve people you know.</p>
-          <ul className="list">
-            {waiting.map((p) => (
-              <li key={p.user_id} className="row">
-                <Person person={p} />
-                <span className="actions tight">
-                  <button className="button small" disabled={busy} onClick={() => act('approve_member', { p_user: p.user_id })}>Approve</button>
-                  <button className="link" disabled={busy} onClick={() => act('remove_member', { p_user: p.user_id })}>Decline</button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {me && <SharingSwitch group={data.group} me={me} others={active.filter((p) => p !== me)} onChange={reload} />}
-
-      <h2>People</h2>
-      <ul className="list">
-        {active.map((p) => (
-          <li key={p.user_id} className="row">
-            <Person person={p} you={p.user_id === user.id} />
-            {p === me && !editingName && <button className="link" onClick={() => setEditingName(true)}>Edit name</button>}
-            {p === me && editingName && (
-              <div className="full">
-                <NameForm userId={user.id} name={p.display_name} autoFocus onSaved={async () => { await reload(); setEditingName(false); }} />
-                <button className="link" onClick={() => setEditingName(false)}>Cancel</button>
-              </div>
+      <div className="group-grid">
+        <div className="group-map">
+          {mapError && <p className="notice error" role="alert">{mapError}</p>}
+          {onMap.length > 0 ? (
+            <Suspense fallback={<p role="status">Loading map…</p>}>
+              <LiveMap key={groupId} people={onMap} myId={user.id} />
+            </Suspense>
+          ) : positions && <div className="card empty"><h2>Nobody is sharing right now</h2><p>The map appears when someone starts.</p></div>}
+        </div>
+        <div className="group-side">
+          {isAdmin && waiting.length > 0 && (
+            <div className="card">
+              <h2>Waiting to join</h2>
+              <p>Only approve people you know.</p>
+              <ul className="list">
+                {waiting.map((p) => (
+                  <li key={p.user_id} className="row">
+                    <Person person={p} />
+                    <span className="actions tight">
+                      <button className="button small" disabled={busy} onClick={() => act('approve_member', { p_user: p.user_id })}>Approve</button>
+                      <button className="link" disabled={busy} onClick={() => act('remove_member', { p_user: p.user_id })}>Decline</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {me && <div className="card"><SharingSwitch group={data.group} me={me} others={active.filter((p) => p !== me)} onChange={reload} /></div>}
+          {me && <div className="card"><OneMap group={data.group} me={me} people={active} onMapCount={onMap.length} onChange={reload} /></div>}
+          <div className="card">
+            <h2>People</h2>
+            <ul className="list">
+              {active.map((p) => (
+                <li key={p.user_id} className="row">
+                  <Person person={p} you={p.user_id === user.id} />
+                  {p === me && !editingName && <button className="link" onClick={() => setEditingName(true)}>Edit name</button>}
+                  {p === me && editingName && (
+                    <div className="full">
+                      <NameForm userId={user.id} name={p.display_name} autoFocus onSaved={async () => { await reload(); setEditingName(false); }} />
+                      <button className="link" onClick={() => setEditingName(false)}>Cancel</button>
+                    </div>
+                  )}
+                  {isAdmin && p.user_id !== user.id && (
+                    <span className="actions tight">
+                      {p.is_child && !p.guardian_consent_at && !me.is_child && (
+                        <button className="link" disabled={busy} onClick={() => allowChild(p)}>Allow sharing</button>
+                      )}
+                      {p.is_child && p.guardian_consent_at && !me.is_child && (
+                        <button className="link" disabled={busy} onClick={() => disallowChild(p)}>Stop allowing sharing</button>
+                      )}
+                      <button className="link" disabled={busy} onClick={() => act('set_role', { p_user: p.user_id, p_role: p.role === 'admin' ? 'member' : 'admin' })}>
+                        {p.role === 'admin' ? 'Remove as admin' : 'Make admin'}
+                      </button>
+                      <button className="link" disabled={busy} onClick={() => remove(p)}>Remove</button>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+          {isAdmin && <div className="card"><Invites group={data.group} /></div>}
+          <div className="card">
+            {isAdmin && (
+              <>
+                <h2>Group type</h2>
+                <p>This is a {kind} group. The type changes the wording and where it is listed, not who can see what.</p>
+                <button className="button quiet" disabled={busy} onClick={() => act('set_group_kind', { p_kind: otherKind })}>Change to {otherKind} group</button>
+              </>
             )}
-            {isAdmin && p.user_id !== user.id && (
-              <span className="actions tight">
-                {p.is_child && !p.guardian_consent_at && !me.is_child && (
-                  <button className="link" disabled={busy} onClick={() => allowChild(p)}>Allow sharing</button>
-                )}
-                {p.is_child && p.guardian_consent_at && !me.is_child && (
-                  <button className="link" disabled={busy} onClick={() => disallowChild(p)}>Stop allowing sharing</button>
-                )}
-                <button className="link" disabled={busy} onClick={() => act('set_role', { p_user: p.user_id, p_role: p.role === 'admin' ? 'member' : 'admin' })}>
-                  {p.role === 'admin' ? 'Remove as admin' : 'Make admin'}
-                </button>
-                <button className="link" disabled={busy} onClick={() => remove(p)}>Remove</button>
-              </span>
+
+            <h2>Leave group</h2>
+            <button className="button quiet" disabled={busy} onClick={leave}>Leave {data.group.name}</button>
+            {choosingAdmin && active.length > 1 && (
+              <LeaveDialog
+                group={data.group}
+                others={active.filter((p) => p !== me)}
+                busy={busy}
+                error={actionError}
+                onLeave={(newAdmin) => act('leave_group', { p_new_admin: newAdmin })}
+                onClose={() => setChoosingAdmin(false)}
+              />
             )}
-          </li>
-        ))}
-      </ul>
-
-      {isAdmin && <Invites group={data.group} />}
-
-      {isAdmin && (
-        <>
-          <h2>Group type</h2>
-          <p>This is a {kind} group. The type changes the wording and where it is listed, not who can see what.</p>
-          <button className="button quiet" disabled={busy} onClick={() => act('set_group_kind', { p_kind: otherKind })}>Change to {otherKind} group</button>
-        </>
-      )}
-
-      <h2>Leave group</h2>
-      <button className="button quiet" disabled={busy} onClick={leave}>Leave {data.group.name}</button>
-      {choosingAdmin && active.length > 1 && (
-        <LeaveDialog
-          group={data.group}
-          others={active.filter((p) => p !== me)}
-          busy={busy}
-          error={actionError}
-          onLeave={(newAdmin) => act('leave_group', { p_new_admin: newAdmin })}
-          onClose={() => setChoosingAdmin(false)}
-        />
-      )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
 
 function Person({ person, you }) {
   return (
-    <span>
+    <span className="person">
+      <Avatar name={person.display_name} color={person.color} />
       <strong>{person.display_name}</strong>{you && ' (you)'}
       {person.role === 'admin' && <span className="tag">Admin</span>}
       {person.is_child && <span className="tag">Child</span>}
