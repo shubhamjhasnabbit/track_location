@@ -51,6 +51,20 @@ small { color: var(--text); font-weight: 400; font-size: .9rem; }
 .notice { margin: 0; padding: .75rem 1rem; border-left: 4px solid var(--pin); background: var(--card); color: var(--ink); }
 .notice.error { border-color: #c8402f; }
 
+.list { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.list li { border-bottom: 1px solid var(--line); }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; min-height: 56px; padding: .6rem 0; color: var(--ink); overflow-wrap: anywhere; }
+a.row { text-decoration: none; }
+a.row:hover strong { text-decoration: underline; }
+.tag { margin-left: .5rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 6px; font-size: .85rem; color: var(--text); }
+.actions.tight { margin: 0; align-items: center; gap: .5rem 1rem; }
+.button.small { min-height: 44px; padding: .55rem 1rem; }
+.link { font: inherit; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; cursor: pointer; }
+.invite { padding: 1rem 0; border-block: 1px solid var(--line); }
+.invite p { margin: 0 0 .75rem; }
+.invite small { display: block; }
+.code { font-size: 1.2rem; letter-spacing: .08em; }
+
 @media (max-width: 640px) {
   .hero { grid-template-columns: 1fr; gap: 1.5rem; padding: 2.25rem 0; }
   .rings { max-width: 13rem; order: -1; }

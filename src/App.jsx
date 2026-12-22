@@ -2,8 +2,12 @@ import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import { SignedIn, SignedOut, useAuth } from './auth.jsx';
 import { APP_NAME } from './config.js';
 import ForgotPassword from './pages/ForgotPassword.jsx';
+import Group from './pages/Group.jsx';
+import Groups from './pages/Groups.jsx';
 import Home from './pages/Home.jsx';
+import Join from './pages/Join.jsx';
 import Login from './pages/Login.jsx';
+import NewGroup from './pages/NewGroup.jsx';
 import NotReady from './pages/NotReady.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Settings from './pages/Settings.jsx';
@@ -43,7 +47,10 @@ export default function App() {
               <Route path="/login" element={<SignedOut><Login /></SignedOut>} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/groups" element={<SignedIn><NotReady title="My groups" /></SignedIn>} />
+              <Route path="/groups" element={<SignedIn><Groups /></SignedIn>} />
+              <Route path="/groups/new" element={<SignedIn><NewGroup /></SignedIn>} />
+              <Route path="/groups/:groupId" element={<SignedIn><Group /></SignedIn>} />
+              <Route path="/join/:code" element={<Join />} />
               <Route path="/settings" element={<SignedIn><Settings /></SignedIn>} />
             </>
           )}
