@@ -22,9 +22,15 @@ const messages = {
   over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
 };
 
+const offline = 'Could not reach our server. Try another network (switch between Wi-Fi and mobile data), then try again.';
+
 export function explain(error) {
-  if (error.name === 'AuthRetryableFetchError') return 'Could not connect. Check your internet and try again.';
+  // Supabase uses this error for both a failed connection (status 0) and a fault on its side (500 and up).
+  if (error.name === 'AuthRetryableFetchError' && error.status >= 500) {
+    return `Your internet is fine, but our server had a problem (${error.status}: ${error.message}). Try again in a few minutes.`;
+  }
+  if (error.name === 'AuthRetryableFetchError') return offline;
   if (error.code === 'P0001') return `${error.message}.`; // written by our own database functions
-  if (/failed to fetch|networkerror|load failed/i.test(error.message)) return 'Could not connect. Check your internet and try again.';
+  if (/failed to fetch|networkerror|load failed/i.test(error.message)) return offline;
   return messages[error.code] ?? `Something went wrong: ${error.message}`;
 }
